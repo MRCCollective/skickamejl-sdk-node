@@ -1,0 +1,48 @@
+{
+  "name": "@mrccollective/skickamejl-sdk",
+  "version": "0.1.0",
+  "description": "Minimal Node.js client for the Skickamejl message API.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Skickamejl",
+  "homepage": "https://skickamejl.se",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MRCCollective/skickamejl-sdk-node.git"
+  },
+  "bugs": {
+    "url": "https://github.com/MRCCollective/skickamejl-sdk-node/issues"
+  },
+  "keywords": [
+    "skickamejl",
+    "email",
+    "sdk"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}
