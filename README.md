@@ -1,11 +1,12 @@
 # Skickamejl Node SDK
 
-Minimal Node.js client for the Skickamejl message API.
+Minimal Node.js client for the Skickamejl message and template APIs.
 
-This first version supports only:
+This version supports:
 
 ```http
 POST /api/messages
+POST /api/Templates/{alias}/send
 ```
 
 ## Installation
@@ -41,7 +42,31 @@ console.log(response.messageId);
 
 The client sends the token in the `X-Api-Key` header, matching the Skickamejl server API.
 
-## Supported Request Fields
+## Send a template message
+
+```js
+import { SkickamejlClient } from "@mrccollective/skickamejl-sdk";
+
+const client = new SkickamejlClient({
+  baseUrl: "https://skickamejl.se/",
+  apiKey: process.env.SKICKAMEJL_API_KEY
+});
+
+const response = await client.sendTemplateMessage("orderbekraftelse", {
+  from: "sender@example.com",
+  to: "recipient@example.com",
+  variables: {
+    customerName: "Anna",
+    orderNumber: "12345"
+  },
+  messageStream: "transactional",
+  tag: "order"
+});
+
+console.log(response.messageId);
+```
+
+## Supported message request fields
 
 - `from`
 - `to`
@@ -56,6 +81,21 @@ The client sends the token in the `X-Api-Key` header, matching the Skickamejl se
 - `metadata`
 
 Either `textBody` or `htmlBody` is required. When set, `trackLinks` must be `all` or `none`.
+
+## Supported template request fields
+
+- `from`
+- `to`
+- `senderName`
+- `replyTo`
+- `variables`
+- `messageStream`
+- `tag`
+- `trackOpens`
+- `trackLinks`
+- `metadata`
+
+`trackLinks`, when set, must be `all` or `none`.
 
 ## Development
 

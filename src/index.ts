@@ -2,6 +2,8 @@ export const apiKeyHeaderName = "X-Api-Key";
 
 const defaultBaseUrl = "https://skickamejl.se/";
 const sendMessagePath = "api/messages";
+const sendTemplateMessagePath = (templateAlias: string) =>
+  `api/Templates/${encodeURIComponent(templateAlias.trim())}/send`;
 
 export type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 
@@ -22,6 +24,19 @@ export interface SendMessageRequest {
   replyTo?: string | null;
   textBody?: string | null;
   htmlBody?: string | null;
+  messageStream?: string | null;
+  tag?: string | null;
+  trackOpens?: boolean | null;
+  trackLinks?: string | null;
+  metadata?: Record<string, string> | null;
+}
+
+export interface SendTemplateMessageRequest {
+  from: string;
+  to: string;
+  senderName?: string | null;
+  replyTo?: string | null;
+  variables?: Record<string, string> | null;
   messageStream?: string | null;
   tag?: string | null;
   trackOpens?: boolean | null;
@@ -85,6 +100,40 @@ export class SkickamejlClient {
   ): Promise<SendMessageResponse> {
     validateSendMessageRequest(request);
 
+    return this.sendJson(sendMessagePath, request, options);
+  }
+
+  async sendTemplateMessage(
+    templateAlias: string,
+    request: SendTemplateMessageRequest,
+    options: SendMessageOptions = {}
+  ): Promise<SendMessageResponse> {
+    validateTemplateAlias(templateAlias);
+    validateSendTemplateMessageRequest(request);
+
+    return this.sendJson(sendTemplateMessagePath(templateAlias), request, options);
+  }
+
+  sendMessageAsync(
+    request: SendMessageRequest,
+    options: SendMessageOptions = {}
+  ): Promise<SendMessageResponse> {
+    return this.sendMessage(request, options);
+  }
+
+  sendTemplateMessageAsync(
+    templateAlias: string,
+    request: SendTemplateMessageRequest,
+    options: SendMessageOptions = {}
+  ): Promise<SendMessageResponse> {
+    return this.sendTemplateMessage(templateAlias, request, options);
+  }
+
+  private async sendJson(
+    path: string,
+    request: SendMessageRequest | SendTemplateMessageRequest,
+    options: SendMessageOptions
+  ): Promise<SendMessageResponse> {
     const requestInit: RequestInit = {
       body: JSON.stringify(omitUndefined(request)),
       headers: {
@@ -98,7 +147,7 @@ export class SkickamejlClient {
       requestInit.signal = options.signal;
     }
 
-    const response = await this.fetchImpl(new URL(sendMessagePath, this.baseUrl).toString(), requestInit);
+    const response = await this.fetchImpl(new URL(path, this.baseUrl).toString(), requestInit);
 
     const responseBody = await response.text();
     if (response.status === 202) {
@@ -120,13 +169,6 @@ export class SkickamejlClient {
       ?? `Skickamejl API returned HTTP ${response.status}${response.statusText ? ` (${response.statusText})` : ""}.`;
 
     throw new SkickamejlApiError(response.status, message, responseBody, problem);
-  }
-
-  sendMessageAsync(
-    request: SendMessageRequest,
-    options: SendMessageOptions = {}
-  ): Promise<SendMessageResponse> {
-    return this.sendMessage(request, options);
   }
 }
 
@@ -174,11 +216,43 @@ function validateSendMessageRequest(request: SendMessageRequest): void {
   }
 }
 
+function validateTemplateAlias(templateAlias: string): void {
+  if (!isNonBlankString(templateAlias)) {
+    throw new TypeError("Template alias is required.");
+  }
+
+  if (templateAlias.length > 120) {
+    throw new TypeError("Template alias must be at most 120 characters.");
+  }
+}
+
+function validateSendTemplateMessageRequest(request: SendTemplateMessageRequest): void {
+  if (!request || typeof request !== "object") {
+    throw new TypeError("request is required.");
+  }
+
+  if (!isNonBlankString(request.from)) {
+    throw new TypeError("from is required.");
+  }
+
+  if (!isNonBlankString(request.to)) {
+    throw new TypeError("to is required.");
+  }
+
+  if (
+    isNonBlankString(request.trackLinks) &&
+    request.trackLinks.trim().toLowerCase() !== "all" &&
+    request.trackLinks.trim().toLowerCase() !== "none"
+  ) {
+    throw new TypeError("trackLinks must be either 'all' or 'none'.");
+  }
+}
+
 function isNonBlankString(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
 
-function omitUndefined(value: SendMessageRequest): Record<string, unknown> {
+function omitUndefined(value: SendMessageRequest | SendTemplateMessageRequest): Record<string, unknown> {
   return Object.fromEntries(
     Object.entries(value).filter(([, propertyValue]) => propertyValue !== undefined)
   );

@@ -1,7 +1,7 @@
 {
   "name": "@mrccollective/skickamejl-sdk",
-  "version": "0.1.0",
-  "description": "Minimal Node.js client for the Skickamejl message API.",
+  "version": "0.1.1",
+  "description": "Minimal Node.js client for the Skickamejl message and template APIs.",
   "type": "module",
   "license": "MIT",
   "author": "Skickamejl",
